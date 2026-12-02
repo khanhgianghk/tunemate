@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TuneMate Pro — Chỉnh Dây Guitar Chuẩn GuitarTuna</title>
+  <style>
+    :root {
+      --bg-dark: #0f131a;
+      --bg-panel: #171d27;
+      --bg-card: #1f2735;
+      --border: #2c374b;
+      --text-main: #f3f6fc;
+      --text-sub: #8b98b0;
+      --accent-green: #22c55e;
+      --accent-green-glow: rgba(34, 197, 94, 0.35);
+      --accent-orange: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #18202e 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Header & Controls */
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+    }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-green);
+      color: #062110;
+    }
+
+    /* Main Tuner Area */
+    main {
+      width: 100%;
+      max-width: 480px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 14px;
+      margin: 12px 0;
+    }
+
+    /* Pitch Meter (GuitarTuna Scrolling Style) */
+    .meter-card {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 14px 20px;
+      position: relative;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .meter-card.in-tune {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 28px var(--accent-green-glow);
+    }
+
+    .status-banner {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      height: 24px;
+      margin-bottom: 12px;
+      color: var(--text-sub);
+      transition: color 0.2s;
+    }
+
+    .status-banner.flat { color: var(--accent-orange); }
+    .status-banner.sharp { color: var(--accent-red); }
+    .status-banner.tuned { color: var(--accent-green); }
+
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 110px;
+      background: #121620;
+      border-radius: 14px;
+      border: 1px solid #232c3d;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Center target line */
+    .center-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.2);
+      z-index: 2;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .meter-card.in-tune .center-line {
+      background: var(--accent-green);
+      box-shadow: 0 0 14px var(--accent-green);
+    }
+
+    /* Ticks */
+    .ticks {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 14px 10px;
+      pointer-events: none;
+    }
+
+    .tick {
+      width: 2px;
+      height: 12px;
+      background: #2b3548;
+      border-radius: 2px;
+    }
+
+    .tick.major {
+      height: 22px;
+      background: #475569;
+    }
+
+    .tick-labels {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px 0;
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    /* Moving Pitch Bubble */
+    .pitch-cursor {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 3px solid var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      transition: left 0.08s linear, background 0.2s, border-color 0.2s, transform 0.2s;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .pitch-cursor.flat {
+      border-color: var(--accent-orange);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .pitch-cursor.sharp {
+      border-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.16);
+    }
+
+    .pitch-cursor.tuned {
+      border-color: var(--accent-green);
+      background: var(--accent-green);
+      color: #05220f;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 22px var(--accent-green);
+    }
+
+    .cursor-note {
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .cursor-cents {
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-top: 2px;
+      opacity: 0.9;
+    }
+
+    .freq-readout {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      padding: 0 6px;
+    }
+
+    /* Guitar Headstock & Pegs */
+    .headstock-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 74px 1fr 74px;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .peg-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .peg-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2.5px solid var(--border);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .peg-btn:active {
+      transform: scale(0.94);
+    }
+
+    .peg-btn.selected {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .peg-btn.tuned {
+      background: var(--accent-green);
+      border-color: #86efac;
+      color: #05220f;
+      box-shadow: 0 0 20px var(--accent-green-glow);
+    }
+
+    .peg-note {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .peg-string {
+      font-size: 0.68rem;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+
+    .headstock-visual {
+      height: 245px;
+      background: linear-gradient(180deg, #2b211a 0%, #1c1510 100%);
+      border: 2px solid #443428;
+      border-radius: 36px 36px 14px 14px;
+      position: relative;
+      display: flex;
+      justify-content: space-around;
+      padding: 18px 16px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .string-line {
+      width: 2.5px;
+      height: 100%;
+      background: linear-gradient(180deg, #94a3b8, #475569);
+      border-radius: 2px;
+      position: relative;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .string-line.active {
+      background: var(--accent-blue);
+      box-shadow: 0 0 10px var(--accent-blue);
+    }
+
+    .string-line.tuned {
+      background: var(--accent-green);
+      box-shadow: 0 0 12px var(--accent-green);
+    }
+
+    /* Bottom Start Mic Button */
+    footer {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mic-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent-green);
+      color: #05220f;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 20px var(--accent-green-glow);
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .mic-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mic-btn.listening {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1.5px solid var(--accent-green);
+      box-shadow: none;
+    }
+
+    .hint-text {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>TuneMate</span>
+    </div>
+    <div class="controls-right">
+      <select id="tuningSelect" aria-label="Kiểu lên dây">
+        <option value="standard">Standard (E A D G B E)</option>
+        <option value="dropd">Drop D (D A D G B E)</option>
+        <option value="halfdown">Half-Step (Eb Ab Db Gb Bb Eb)</option>
+        <option value="openg">Open G (D G D G B D)</option>
+        <option value="dadgad">DADGAD (D A D G A D)</option>
+      </select>
+      <div class="mode-toggle">
+        <button id="autoBtn" class="mode-btn active">AUTO</button>
+        <button id="manualBtn" class="mode-btn">THỦ CÔNG</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- GuitarTuna Style Horizontal Pitch Meter -->
+    <section class="meter-card" id="meterCard">
+      <div class="status-banner" id="statusBanner">Bấm "Bật Micro" và gảy một dây đàn</div>
+
+      <div class="meter-track">
+        <div class="center-line"></div>
+        <div class="ticks">
+          <div class="tick major"></div>
+          <div class="tick"></div>
+          <div class="tick"></div>
+          <div class="tick major"></div>
+          <div class="tick"></div>
+          <div class="tick"></div>
+          <div class="tick major"></div>
+          <div class="tick"></div>
+          <div class="tick"></div>
+          <div class="tick major"></div>
+          <div class="tick"></div>
+          <div class="tick"></div>
+          <div class="tick major"></div>
+        </div>
+
+        <div class="pitch-cursor" id="pitchCursor">
+          <span class="cursor-note" id="cursorNote">--</span>
+          <span class="cursor-cents" id="cursorCents">0¢</span>
+        </div>
+      </div>
+
+      <div class="tick-labels">
+        <span>← Quá trầm (Vặn căng)</span>
+        <span>CHUẨN</span>
+        <span>Quá cao (Nới lỏng) →</span>
+      </div>
+
+      <div class="freq-readout">
+        <span id="targetInfo">Mục tiêu: Tự động nhận diện</span>
+        <span id="freqInfo">0.0 Hz</span>
+      </div>
+    </section>
+
+    <!-- Interactive Headstock -->
+    <section class="headstock-container">
+      <!-- Left Pegs: Strings 4 (D), 5 (A), 6 (E) from top to bottom -->
+      <div class="peg-column" id="leftPegs"></div>
+
+      <!-- Guitar Neck / Headstock Strings -->
+      <div class="headstock-visual" id="stringsVisual">
+        <div class="string-line" data-str="5"></div>
+        <div class="string-line" data-str="4"></div>
+        <div class="string-line" data-str="3"></div>
+        <div class="string-line" data-str="2"></div>
+        <div class="string-line" data-str="1"></div>
+        <div class="string-line" data-str="0"></div>
+      </div>
+
+      <!-- Right Pegs: Strings 3 (G), 2 (B), 1 (e) from top to bottom -->
+      <div class="peg-column" id="rightPegs"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="mic-btn" id="micBtn">🎙️ Bật Micro để Chỉnh Dây</button>
+    <div class="hint-text">Mẹo: Chạm vào từng nút tròn tên nốt để nghe âm thanh mẫu của dây đó</div>
+  </footer>
+
+  <script>
+    const TUNINGS = {
+      standard: [
+        { string: 1, name: "E4", label: "E", freq: 329.63 },
+        { string: 2, name: "B3", label: "B", freq: 246.94 },
+        { string: 3, name: "G3", label: "G", freq: 196.00 },
+        { string: 4, name: "D3", label: "D", freq: 146.83 },
+        { string: 5, name: "A2", label: "A", freq: 110.00 },
+        { string: 6, name: "E2", label: "E", freq: 82.41 }
+      ],
+      dropd: [
+        { string: 1, name: "E4", label: "E", freq: 329.63 },
+        { string: 2, name: "B3", label: "B", freq: 246.94 },
+        { string: 3, name: "G3", label: "G", freq: 196.00 },
+        { string: 4, name: "D3", label: "D", freq: 146.83 },
+        { string: 5, name: "A2", label: "A", freq: 110.00 },
+        { string: 6, name: "D2", label: "D", freq: 73.42 }
+      ],
+      halfdown: [
+        { string: 1, name: "Eb4", label: "Eb", freq: 311.13 },
+        { string: 2, name: "Bb3", label: "Bb", freq: 233.08 },
+        { string: 3, name: "Gb3", label: "Gb", freq: 185.00 },
+        { string: 4, name: "Db3", label: "Db", freq: 138.59 },
+        { string: 5, name: "Ab2", label: "Ab", freq: 103.83 },
+        { string: 6, name: "Eb2", label: "Eb", freq: 77.78 }
+      ],
+      openg: [
+        { string: 1, name: "D4", label: "D", freq: 293.66 },
+        { string: 2, name: "B3", label: "B", freq: 246.94 },
+        { string: 3, name: "G3", label: "G", freq: 196.00 },
+        { string: 4, name: "D3", label: "D", freq: 146.83 },
+        { string: 5, name: "G2", label: "G", freq: 98.00 },
+        { string: 6, name: "D2", label: "D", freq: 73.42 }
+      ],
+      dadgad: [
+        { string: 1, name: "D4", label: "D", freq: 293.66 },
+        { string: 2, name: "A3", label: "A", freq: 220.00 },
+        { string: 3, name: "G3", label: "G", freq: 196.00 },
+        { string: 4, name: "D3", label: "D", freq: 146.83 },
+        { string: 5, name: "A2", label: "A", freq: 110.00 },
+        { string: 6, name: "D2", label: "D", freq: 73.42 }
+      ]
+    };
+
+    let currentTuningKey = "standard";
+    let isAutoMode = true;
+    let selectedStringIdx = 5; // Default E2 (6th string)
+    let tunedFlags = [false, false, false, false, false, false];
+    let inTuneFrames = 0;
+    let chimePlayedForCurrent = false;
+
+    let audioCtx = null;
+    let analyser = null;
+    let mediaStream = null;
+    let isListening = false;
+    let rafId = null;
+
+    const leftPegsEl = document.getElementById("leftPegs");
+    const rightPegsEl = document.getElementById("rightPegs");
+    const tuningSelect = document.getElementById("tuningSelect");
+    const autoBtn = document.getElementById("autoBtn");
+    const manualBtn = document.getElementById("manualBtn");
+    const micBtn = document.getElementById("micBtn");
+    const meterCard = document.getElementById("meterCard");
+    const statusBanner = document.getElementById("statusBanner");
+    const pitchCursor = document.getElementById("pitchCursor");
+    const cursorNote = document.getElementById("cursorNote");
+    const cursorCents = document.getElementById("cursorCents");
+    const targetInfo = document.getElementById("targetInfo");
+    const freqInfo = document.getElementById("freqInfo");
+
+    function renderPegs() {
+      const notes = TUNINGS[currentTuningKey];
+      leftPegsEl.innerHTML = "";
+      rightPegsEl.innerHTML = "";
+
+      // Left column: strings 4 (idx 3), 5 (idx 4), 6 (idx 5)
+      [3, 4, 5].forEach(idx => {
+        leftPegsEl.appendChild(createPegButton(notes[idx], idx));
+      });
+
+      // Right column: strings 3 (idx 2), 2 (idx 1), 1 (idx 0)
+      [2, 1, 0].forEach(idx => {
+        rightPegsEl.appendChild(createPegButton(notes[idx], idx));
+      });
+
+      updateHeadstockHighlight();
+    }
+
+    function createPegButton(noteObj, idx) {
+      const btn = document.createElement("button");
+      btn.className = "peg-btn";
+      btn.dataset.idx = idx;
+      if (tunedFlags[idx]) btn.classList.add("tuned");
+      if (!isAutoMode && selectedStringIdx === idx) btn.classList.add("selected");
+
+      btn.innerHTML = `
+        <span class="peg-note">${noteObj.label}</span>
+        <span class="peg-string">Dây ${noteObj.string}</span>
+      `;
+
+      btn.addEventListener("click", () => {
+        selectedStringIdx = idx;
+        chimePlayedForCurrent = false;
+        inTuneFrames = 0;
+        playReferencePluck(noteObj.freq);
+        updateHeadstockHighlight();
+        if (!isAutoMode) {
+          targetInfo.textContent = `Đang khóa: Dây ${noteObj.string} (${noteObj.name} - ${noteObj.freq} Hz)`;
+        }
+      });
+
+      return btn;
+    }
+
+    function updateHeadstockHighlight() {
+      document.querySelectorAll(".peg-btn").forEach(btn => {
+        const idx = Number(btn.dataset.idx);
+        btn.classList.toggle("tuned", tunedFlags[idx]);
+        btn.classList.toggle("selected", selectedStringIdx === idx);
+      });
+
+      document.querySelectorAll(".string-line").forEach(line => {
+        const idx = Number(line.dataset.str);
+        line.classList.toggle("tuned", tunedFlags[idx]);
+        line.classList.toggle("active", selectedStringIdx === idx);
+      });
+    }
+
+    // Play pleasant acoustic pluck reference tone
+    function playReferencePluck(freq) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "triangle";
+      osc2.type = "sine";
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 1.35);
+      osc2.stop(now + 1.35);
+    }
+
+    // GuitarTuna "Ting!" confirmation chime
+    function playSuccessChime() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1046.5, now); // C6
+      osc.frequency.setValueAtTime(1318.5, now + 0.08); // E6
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+
+    // YIN Pitch Detection Algorithm (accurate for low E2 82.4Hz)
+    function detectPitchYIN(buffer, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buffer.length; i++) rms += buffer[i] * buffer[i];
+      rms = Math.sqrt(rms / buffer.length);
+      if (rms < 0.012) return -1; // Too quiet
+
+      const halfSize = Math.floor(buffer.length / 2);
+      const yinBuffer = new Float32Array(halfSize);
+
+      for (let tau = 0; tau < halfSize; tau++) {
+        let sum = 0;
+        for (let i = 0; i < halfSize; i++) {
+          const delta = buffer[i] - buffer[i + tau];
+          sum += delta * delta;
+        }
+        yinBuffer[tau] = sum;
+      }
+
+      yinBuffer[0] = 1;
+      let runningSum = 0;
+      for (let tau = 1; tau < halfSize; tau++) {
+        runningSum += yinBuffer[tau];
+        yinBuffer[tau] *= tau / runningSum;
+      }
+
+      const threshold = 0.14;
+      let tauEstimate = -1;
+      for (let tau = 2; tau < halfSize; tau++) {
+        if (yinBuffer[tau] < threshold) {
+          while (tau + 1 < halfSize && yinBuffer[tau + 1] < yinBuffer[tau]) {
+            tau++;
+          }
+          tauEstimate = tau;
+          break;
+        }
+      }
+
+      if (tauEstimate === -1) return -1;
+
+      // Parabolic interpolation
+      let betterTau = tauEstimate;
+      if (tauEstimate > 0 && tauEstimate < halfSize - 1) {
+        const s0 = yinBuffer[tauEstimate - 1];
+        const s1 = yinBuffer[tauEstimate];
+        const s2 = yinBuffer[tauEstimate + 1];
+        const denom = 2 * (2 * s1 - s2 - s0);
+        if (denom !== 0) {
+          betterTau = tauEstimate + (s2 - s0) / denom;
+        }
+      }
+
+      const freq = sampleRate / betterTau;
+      if (freq < 60 || freq > 450) return -1;
+      return freq;
+    }
+
+    function updateTunerLoop() {
+      if (!isListening) return;
+
+      const buffer = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buffer);
+      const detectedFreq = detectPitchYIN(buffer, audioCtx.sampleRate);
+
+      if (detectedFreq > 0) {
+        const notes = TUNINGS[currentTuningKey];
+        let targetIdx = selectedStringIdx;
+
+        if (isAutoMode) {
+          let minDiff = Infinity;
+          notes.forEach((n, idx) => {
+            const centsDiff = Math.abs(1200 * Math.log2(detectedFreq / n.freq));
+            if (centsDiff < minDiff) {
+              minDiff = centsDiff;
+              targetIdx = idx;
+            }
+          });
+          if (selectedStringIdx !== targetIdx) {
+            selectedStringIdx = targetIdx;
+            inTuneFrames = 0;
+            chimePlayedForCurrent = false;
+            updateHeadstockHighlight();
+          }
+        }
+
+        const targetNote = notes[targetIdx];
+        const cents = 1200 * Math.log2(detectedFreq / targetNote.freq);
+        const clampedCents = Math.max(-50, Math.min(50, cents));
+        const percentPos = 50 + clampedCents; // 0% to 100%
+
+        pitchCursor.style.left = `${percentPos}%`;
+        cursorNote.textContent = targetNote.label;
+        cursorCents.textContent = `${cents > 0 ? "+" : ""}${Math.round(cents)}¢`;
+        freqInfo.textContent = `${detectedFreq.toFixed(1)} Hz`;
+        targetInfo.textContent = `Dây ${targetNote.string}: ${targetNote.name} (${targetNote.freq} Hz)`;
+
+        pitchCursor.classList.remove("flat", "sharp", "tuned");
+        meterCard.classList.remove("in-tune");
+        statusBanner.classList.remove("flat", "sharp", "tuned");
+
+        if (Math.abs(cents) <= 3.5) {
+          pitchCursor.classList.add("tuned");
+          meterCard.classList.add("in-tune");
+          statusBanner.classList.add("tuned");
+          statusBanner.textContent = "✓ CHUẨN DÂY! Giữ nguyên";
+          inTuneFrames++;
+
+          if (inTuneFrames === 12 && !chimePlayedForCurrent) {
+            tunedFlags[targetIdx] = true;
+            chimePlayedForCurrent = true;
+            playSuccessChime();
+            updateHeadstockHighlight();
+          }
+        } else if (cents < -3.5) {
+          inTuneFrames = 0;
+          pitchCursor.classList.add("flat");
+          statusBanner.classList.add("flat");
+          statusBanner.textContent = "Dây hơi trùng → Vặn căng thêm";
+        } else {
+          inTuneFrames = 0;
+          pitchCursor.classList.add("sharp");
+          statusBanner.classList.add("sharp");
+          statusBanner.textContent = "Dây hơi căng → Nới lỏng bớt";
+        }
+      }
+
+      rafId = requestAnimationFrame(updateTunerLoop);
+    }
+
+    async function toggleMicrophone() {
+      if (isListening) {
+        isListening = false;
+        cancelAnimationFrame(rafId);
+        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+        micBtn.classList.remove("listening");
+        micBtn.textContent = "🎙️ Bật Micro để Chỉnh Dây";
+        statusBanner.textContent = "Đã tắt Micro";
+        statusBanner.className = "status-banner";
+        return;
+      }
+
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        const source = audioCtx.createMediaStreamSource(mediaStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 4096;
+        source.connect(analyser);
+
+        isListening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "⏹️ Đang nghe... (Chạm để tắt)";
+        statusBanner.textContent = "Hãy gảy từng dây đàn guitar...";
+        updateTunerLoop();
+      } catch (err) {
+        statusBanner.textContent = "⚠️ Không truy cập được Micro. Hãy cấp quyền trên trình duyệt!";
+        statusBanner.classList.add("sharp");
+      }
+    }
+
+    // Event Listeners
+    tuningSelect.addEventListener("change", (e) => {
+      currentTuningKey = e.target.value;
+      tunedFlags = [false, false, false, false, false, false];
+      inTuneFrames = 0;
+      chimePlayedForCurrent = false;
+      renderPegs();
+    });
+
+    autoBtn.addEventListener("click", () => {
+      isAutoMode = true;
+      autoBtn.classList.add("active");
+      manualBtn.classList.remove("active");
+      targetInfo.textContent = "Mục tiêu: Tự động nhận diện";
+      updateHeadstockHighlight();
+    });
+
+    manualBtn.addEventListener("click", () => {
+      isAutoMode = false;
+      manualBtn.classList.add("active");
+      autoBtn.classList.remove("active");
+      const n = TUNINGS[currentTuningKey][selectedStringIdx];
+      targetInfo.textContent = `Đang khóa: Dây ${n.string} (${n.name} - ${n.freq} Hz)`;
+      updateHeadstockHighlight();
+    });
+
+    micBtn.addEventListener("click", toggleMicrophone);
+
+    // Initialize UI
+    renderPegs();
+  </script>
+</body>
+</html>
