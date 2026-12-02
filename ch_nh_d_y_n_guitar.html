@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chỉnh Dây Đàn Guitar Chuyên Nghiệp - Guitar Tuner</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#0a0c10',
+                            900: '#11141c',
+                            800: '#1a1f2c',
+                            700: '#262d3f',
+                        },
+                        wood: {
+                            500: '#c87d4b',
+                            600: '#a66235',
+                            800: '#4a2915',
+                            900: '#2d180c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0c10;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hiệu ứng phát sáng khi chuẩn dây */
+        .glow-emerald {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.35), inset 0 0 12px rgba(16, 185, 129, 0.2);
+        }
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+        }
+        .glow-rose {
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.25);
+        }
+
+        /* Chuyển động mượt cho kim đồng hồ */
+        #gauge-needle {
+            transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: 200px 185px;
+        }
+
+        /* Hiệu ứng dây đàn rung */
+        @keyframes stringVibrate {
+            0% { transform: translateX(0px); }
+            25% { transform: translateX(-1.5px); }
+            50% { transform: translateX(1.5px); }
+            75% { transform: translateX(-1px); }
+            100% { transform: translateX(0px); }
+        }
+        .vibrating {
+            animation: stringVibrate 0.08s linear infinite;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #11141c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262d3f;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-studio-950 via-studio-900 to-studio-950">
+
+    <!-- Header / Thanh điều hướng trên -->
+    <header class="w-full border-b border-studio-800/80 bg-studio-900/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Tên ứng dụng -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-wood-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <!-- Icon Guitar Pick / Sóng âm -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Chỉnh Dây Đàn Guitar</h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Bộ lên dây kỹ thuật số độ chính xác cao</p>
+                </div>
+            </div>
+
+            <!-- Bộ điều khiển chế độ lên dây & Tần số chuẩn A4 -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Chọn kiểu lên dây (Tuning Preset) -->
+                <div class="relative">
+                    <select id="tuning-select" aria-label="Chọn kiểu lên dây"
+                        class="bg-studio-800 hover:bg-studio-700 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-3 py-2 pr-8 border border-studio-700 focus:outline-none focus:border-amber-500 transition cursor-pointer appearance-none">
+                        <option value="standard">Standard (E A D G B E)</option>
+                        <option value="drop_d">Drop D (D A D G B E)</option>
+                        <option value="half_step">Half-Step Down (E♭ A♭ D♭ G♭ B♭ E♭)</option>
+                        <option value="open_g">Open G (D G D G B D)</option>
+                        <option value="dadgad">DADGAD (D A D G A D)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Hiệu chuẩn A4 (Calibration) -->
+                <div class="flex items-center bg-studio-800 rounded-xl border border-studio-700 px-2.5 py-1.5 text-xs sm:text-sm">
+                    <span class="text-slate-400 mr-1.5 font-medium">A4:</span>
+                    <button id="a4-dec" class="w-6 h-6 rounded-lg bg-studio-700 hover:bg-studio-600 text-slate-200 flex items-center justify-center font-bold transition" title="Giảm tần số chuẩn">-</button>
+                    <span id="a4-value" class="font-mono font-bold text-amber-400 mx-2 w-12 text-center">440Hz</span>
+                    <button id="a4-inc" class="w-6 h-6 rounded-lg bg-studio-700 hover:bg-studio-600 text-slate-200 flex items-center justify-center font-bold transition" title="Tăng tần số chuẩn">+</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Thông báo lỗi / Cảnh báo (Thay thế cho alert) -->
+    <div id="alert-banner" class="hidden max-w-3xl mx-auto mt-4 px-4 w-full">
+        <div class="bg-rose-950/80 border border-rose-500/50 text-rose-200 px-4 py-3 rounded-2xl flex items-start justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <span id="alert-message" class="text-sm font-medium">Không thể truy cập Microphone.</span>
+            </div>
+            <button id="alert-close" class="text-rose-300 hover:text-white text-sm font-bold px-2">✕</button>
+        </div>
+    </div>
+
+    <!-- Khu vực chính (Main Content) -->
+    <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-8">
+        
+        <!-- Cột Trái: Đồng hồ đo cao độ & Nút kích hoạt Micro -->
+        <section class="w-full lg:w-7/12 bg-studio-900/90 border border-studio-800 rounded-3xl p-5 sm:p-7 shadow-2xl flex flex-col items-center relative overflow-hidden">
+            
+            <!-- Thanh chuyển đổi Tự động / Thủ công & Mức tín hiệu đầu vào -->
+            <div class="w-full flex items-center justify-between gap-2 mb-4 z-10">
+                <div class="inline-flex rounded-xl bg-studio-950 p-1 border border-studio-800">
+                    <button id="mode-auto" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-studio-950 shadow transition">
+                        Tự động (Auto)
+                    </button>
+                    <button id="mode-manual" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                        Thủ công (Chọn dây)
+                    </button>
+                </div>
+
+                <!-- Thanh hiển thị mức âm lượng Micro (Signal Meter) -->
+                <div class="flex items-center gap-2" title="Mức tín hiệu đầu vào từ Micro">
+                    <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold hidden sm:inline">Tín hiệu</span>
+                    <div class="w-20 sm:w-24 h-2.5 bg-studio-950 rounded-full overflow-hidden border border-studio-800 p-0.5">
+                        <div id="signal-bar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 rounded-full transition-all duration-75"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Đồng hồ đo Analog/Digital (SVG Gauge) -->
+            <div id="gauge-container" class="relative w-full max-w-[380px] aspect-[2/1.15] flex items-center justify-center my-1 transition-all duration-300 rounded-2xl">
+                <svg viewBox="0 0 400 220" class="w-full h-full overflow-visible">
+                    <defs>
+                        <!-- Gradient cung tròn -->
+                        <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#f59e0b" />
+                            <stop offset="42%" stop-color="#eab308" />
+                            <stop offset="50%" stop-color="#10b981" />
+                            <stop offset="58%" stop-color="#eab308" />
+                            <stop offset="100%" stop-color="#f43f5e" />
+                        </linearGradient>
+                        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="4" result="blur" />
+                            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                        </filter>
+                    </defs>
+
+                    <!-- Vòng cung nền -->
+                    <path d="M 45 185 A 155 155 0 0 1 355 185" fill="none" stroke="#1a1f2c" stroke-width="16" stroke-linecap="round" />
+                    
+                    <!-- Vòng cung màu -->
+                    <path d="M 45 185 A 155 155 0 0 1 355 185" fill="none" stroke="url(#arcGradient)" stroke-width="6" stroke-linecap="round" opacity="0.85" />
+
+                    <!-- Vùng chuẩn trung tâm (Green Zone ±3 cents) -->
+                    <path d="M 191 30.3 A 155 155 0 0 1 209 30.3" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="butt" opacity="0.5" />
+
+                    <!-- Các vạch chia độ (Ticks) được tạo tự động bằng JS -->
+                    <g id="gauge-ticks"></g>
+
+                    <!-- Nhãn Thấp / Chuẩn / Cao trên cung -->
+                    <text x="32" y="208" fill="#f59e0b" font-size="13" font-weight="700" text-anchor="middle">♭ THẤP</text>
+                    <text x="200" y="16" fill="#10b981" font-size="13" font-weight="800" text-anchor="middle" letter-spacing="1">CHUẨN</text>
+                    <text x="368" y="208" fill="#f43f5e" font-size="13" font-weight="700" text-anchor="middle">CAO ♯</text>
+
+                    <!-- Kim chỉ thị (Needle) -->
+                    <g id="gauge-needle" style="transform: rotate(0deg);">
+                        <!-- Bóng kim -->
+                        <line x1="200" y1="185" x2="200" y2="38" stroke="rgba(0,0,0,0.5)" stroke-width="6" stroke-linecap="round" />
+                        <!-- Thân kim -->
+                        <line id="needle-line" x1="200" y1="185" x2="200" y2="36" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+                        <!-- Đầu kim phát sáng -->
+                        <circle id="needle-tip" cx="200" cy="36" r="4" fill="#94a3b8" />
+                    </g>
+
+                    <!-- Trục xoay trung tâm -->
+                    <circle cx="200" cy="185" r="14" fill="#1a1f2c" stroke="#334155" stroke-width="3" />
+                    <circle id="center-dot" cx="200" cy="185" r="6" fill="#64748b" />
+                </svg>
+            </div>
+
+            <!-- Hiển thị Nốt nhạc, Tần số Hz, Sai lệch Cents -->
+            <div class="flex flex-col items-center text-center -mt-2 mb-5 z-10 w-full">
+                <div class="flex items-baseline justify-center gap-3">
+                    <!-- Tên nốt nhạc chính -->
+                    <div id="note-display" class="text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-slate-300 transition-colors duration-150">
+                        --
+                    </div>
+                    <!-- Dây mục tiêu khi ở chế độ thủ công hoặc gợi ý -->
+                    <div id="target-badge" class="hidden px-2.5 py-1 rounded-lg bg-studio-800 border border-studio-700 text-xs font-mono text-amber-400">
+                        Mục tiêu: <span id="target-note-text" class="font-bold">E2</span>
+                    </div>
+                </div>
+
+                <!-- Thông số Hz và Cents -->
+                <div class="flex items-center justify-center gap-4 mt-2 font-mono text-sm sm:text-base">
+                    <span class="px-3 py-1 rounded-lg bg-studio-950/90 border border-studio-800 text-slate-300">
+                        <span id="freq-display">0.0</span> <span class="text-slate-500 text-xs">Hz</span>
+                    </span>
+                    <span id="cents-badge" class="px-3 py-1 rounded-lg bg-studio-950/90 border border-studio-800 text-slate-400 min-w-[105px]">
+                        <span id="cents-display">0</span> <span class="text-xs">cents</span>
+                    </span>
+                </div>
+
+                <!-- Chỉ dẫn hành động tiếng Việt -->
+                <div id="status-banner" class="mt-4 px-5 py-2.5 rounded-2xl bg-studio-800/80 border border-studio-700/80 text-slate-300 font-semibold text-sm sm:text-base min-w-[240px] transition-all duration-200">
+                    Nhấn nút bên dưới để bật Micro
+                </div>
+            </div>
+
+            <!-- Nút Bật / Tắt Micro -->
+            <button id="mic-toggle-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-wood-600 hover:from-amber-400 hover:to-wood-500 text-studio-950 font-bold text-base shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer">
+                <svg id="mic-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span id="mic-btn-text">Bật Micro / Bắt đầu chỉnh</span>
+            </button>
+        </section>
+
+        <!-- Cột Phải: Đầu đàn Guitar tương tác & Chọn dây / Nghe âm mẫu -->
+        <section class="w-full lg:w-5/12 bg-studio-900/90 border border-studio-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Đầu Đàn & Chọn Dây</h2>
+                <span class="text-xs text-slate-500 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                    Chạm nút loa để nghe mẫu
+                </span>
+            </div>
+
+            <!-- Giao diện Đầu Đàn Guitar trực quan (3 khóa trái - Đầu đàn gỗ - 3 khóa phải) -->
+            <div class="relative w-full max-w-[340px] py-2 flex items-center justify-between gap-2">
+                
+                <!-- Cột 3 Khóa bên trái: Dây 4 (D), Dây 5 (A), Dây 6 (E trầm) -->
+                <div class="flex flex-col justify-between gap-5 z-10 w-1/3" id="left-pegs-container">
+                    <!-- Sẽ được render bằng JavaScript theo thứ tự D4 -> A5 -> E6 -->
+                </div>
+
+                <!-- Hình minh họa Đầu đàn Guitar (Headstock SVG) ở giữa -->
+                <div class="w-1/3 flex justify-center items-center relative">
+                    <svg viewBox="0 0 140 310" class="w-full h-[270px] drop-shadow-2xl">
+                        <defs>
+                            <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#3b2010" />
+                                <stop offset="50%" stop-color="#5c3319" />
+                                <stop offset="100%" stop-color="#2e180b" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Cần đàn phía dưới -->
+                        <rect x="44" y="245" width="52" height="65" fill="#1e130c" rx="4" />
+                        <!-- Lược đàn (Nut) -->
+                        <rect x="42" y="240" width="56" height="7" fill="#f8fafc" rx="2" />
+                        
+                        <!-- Thân đầu đàn (Acoustic Headstock shape) -->
+                        <path d="M 44 240 L 24 65 Q 22 25 45 18 Q 70 12 95 18 Q 118 25 116 65 L 96 240 Z" 
+                              fill="url(#woodGrad)" stroke="#7c4726" stroke-width="2.5" />
+                        
+                        <!-- Chi tiết trang trí khảm trai trên đầu đàn -->
+                        <path d="M 70 35 L 75 50 L 70 65 L 65 50 Z" fill="#d97706" opacity="0.6" />
+
+                        <!-- 6 Trục quấn dây (Tuning Posts) -->
+                        <!-- Trái: Dây 4 (y=60), Dây 5 (y=130), Dây 6 (y=200) -->
+                        <circle cx="44" cy="60" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                        <circle cx="46" cy="130" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                        <circle cx="48" cy="200" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+
+                        <!-- Phải: Dây 3 (y=60), Dây 2 (y=130), Dây 1 (y=200) -->
+                        <circle cx="96" cy="60" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                        <circle cx="94" cy="130" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+                        <circle cx="92" cy="200" r="6" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+
+                        <!-- 6 Dây đàn chạy từ trục xuống lược đàn -->
+                        <!-- Dây 6 (Dày nhất - Trái dưới) -->
+                        <line id="string-line-5" x1="48" y1="200" x2="50" y2="310" stroke="#d97706" stroke-width="3.2" opacity="0.85" />
+                        <!-- Dây 5 (Trái giữa) -->
+                        <line id="string-line-4" x1="46" y1="130" x2="58" y2="310" stroke="#d97706" stroke-width="2.7" opacity="0.85" />
+                        <!-- Dây 4 (Trái trên) -->
+                        <line id="string-line-3" x1="44" y1="60" x2="66" y2="310" stroke="#d97706" stroke-width="2.2" opacity="0.85" />
+                        <!-- Dây 3 (Phải trên) -->
+                        <line id="string-line-2" x1="96" y1="60" x2="74" y2="310" stroke="#e2e8f0" stroke-width="1.8" opacity="0.85" />
+                        <!-- Dây 2 (Phải giữa) -->
+                        <line id="string-line-1" x1="94" y1="130" x2="82" y2="310" stroke="#e2e8f0" stroke-width="1.4" opacity="0.85" />
+                        <!-- Dây 1 (Mảnh nhất - Phải dưới) -->
+                        <line id="string-line-0" x1="92" y1="200" x2="90" y2="310" stroke="#e2e8f0" stroke-width="1.1" opacity="0.85" />
+                    </svg>
+                </div>
+
+                <!-- Cột 3 Khóa bên phải: Dây 3 (G), Dây 2 (B), Dây 1 (e cao) -->
+                <div class="flex flex-col justify-between gap-5 z-10 w-1/3" id="right-pegs-container">
+                    <!-- Sẽ được render bằng JavaScript theo thứ tự G3 -> B2 -> E1 -->
+                </div>
+            </div>
+
+            <!-- Bảng danh sách 6 dây chi tiết bên dưới để dễ thao tác trên điện thoại -->
+            <div class="w-full mt-4 pt-4 border-t border-studio-800">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span>Danh sách dây (<span id="current-tuning-name" class="text-amber-400 font-semibold">Standard</span>):</span>
+                    <button id="reset-auto-btn" class="text-amber-400 hover:underline hidden">Quay lại Tự động</button>
+                </div>
+                <div id="strings-grid" class="grid grid-cols-6 gap-1.5">
+                    <!-- 6 nút chọn nhanh dây từ 6 -> 1 -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer hướng dẫn ngắn -->
+    <footer class="w-full border-t border-studio-800/60 py-3 px-4 text-center text-xs text-slate-500">
+        Mẹo: Gảy từng dây một cách dứt khoát và giữ yên tĩnh xung quanh để micro bắt tần số chính xác nhất.
+    </footer>
+
+    <script>
+        /**
+         * ỨNG DỤNG CHỈNH DÂY ĐÀN GUITAR (WEB AUDIO API + YIN PITCH DETECTION)
+         * Tác giả: Gemini Studio
+         */
+
+        // ==========================================
+        // 1. CẤU HÌNH DỮ LIỆU & HẰNG SỐ ÂM NHẠC
+        // ==========================================
+        const NOTE_STRINGS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        const FLAT_MAP = {
+            "C#": "D♭", "D#": "E♭", "F#": "G♭", "G#": "A♭", "A#": "B♭"
+        };
+
+        // Định nghĩa các kiểu lên dây Guitar (Thứ tự mảng: Dây 1 (cao nhất) -> Dây 6 (trầm nhất))
+        // MIDI note numbers: E2=40, A2=45, D3=50, G3=55, B3=59, E4=64
+        const TUNING_PRESETS = {
+            standard: {
+                name: "Standard",
+                strings: [
+                    { num: 1, name: "E4", display: "e", midi: 64 },
+                    { num: 2, name: "B3", display: "B", midi: 59 },
+                    { num: 3, name: "G3", display: "G", midi: 55 },
+                    { num: 4, name: "D3", display: "D", midi: 50 },
+                    { num: 5, name: "A2", display: "A", midi: 45 },
+                    { num: 6, name: "E2", display: "E", midi: 40 }
+                ]
+            },
+            drop_d: {
+                name: "Drop D",
+                strings: [
+                    { num: 1, name: "E4", display: "e", midi: 64 },
+                    { num: 2, name: "B3", display: "B", midi: 59 },
+                    { num: 3, name: "G3", display: "G", midi: 55 },
+                    { num: 4, name: "D3", display: "D", midi: 50 },
+                    { num: 5, name: "A2", display: "A", midi: 45 },
+                    { num: 6, name: "D2", display: "D", midi: 38 }
+                ]
+            },
+            half_step: {
+                name: "Half-Step Down",
+                strings: [
+                    { num: 1, name: "E♭4", display: "e♭", midi: 63 },
+                    { num: 2, name: "B♭3", display: "B♭", midi: 58 },
+                    { num: 3, name: "G♭3", display: "G♭", midi: 54 },
+                    { num: 4, name: "D♭3", display: "D♭", midi: 49 },
+                    { num: 5, name: "A♭2", display: "A♭", midi: 44 },
+                    { num: 6, name: "E♭2", display: "E♭", midi: 39 }
+                ]
+            },
+            open_g: {
+                name: "Open G",
+                strings: [
+                    { num: 1, name: "D4", display: "D", midi: 62 },
+                    { num: 2, name: "B3", display: "B", midi: 59 },
+                    { num: 3, name: "G3", display: "G", midi: 55 },
+                    { num: 4, name: "D3", display: "D", midi: 50 },
+                    { num: 5, name: "G2", display: "G", midi: 43 },
+                    { num: 6, name: "D2", display: "D", midi: 38 }
+                ]
+            },
+            dadgad: {
+                name: "DADGAD",
+                strings: [
+                    { num: 1, name: "D4", display: "D", midi: 62 },
+                    { num: 2, name: "A3", display: "A", midi: 57 },
+                    { num: 3, name: "G3", display: "G", midi: 55 },
+                    { num: 4, name: "D3", display: "D", midi: 50 },
+                    { num: 5, name: "A2", display: "A", midi: 45 },
+                    { num: 6, name: "D2", display: "D", midi: 38 }
+                ]
+            }
+        };
+
+        // Trạng thái ứng dụng (Application State)
+        const state = {
+            isListening: false,
+            a4Freq: 440,
+            currentPresetKey: 'standard',
+            mode: 'auto', // 'auto' hoặc 'manual'
+            selectedStringIndex: null, // 0..5 (tương ứng dây 1..6)
+            tunedStrings: new Set(), // Lưu các dây đã chỉnh chuẩn
+            inTuneHoldFrames: 0, // Đếm số frame giữ chuẩn liên tiếp để xác nhận
+            smoothedCents: 0,
+            smoothedFreq: 0,
+            lastDetectedTime: 0
+        };
+
+        // Biến Web Audio API
+        let audioCtx = null;
+        let analyser = null;
+        let mediaStream = null;
+        let rafId = null;
+        let audioBuffer = null;
+
+        // ==========================================
+        // 2. KHỞI TẠO GIAO DIỆN ĐỒNG HỒ & ĐẦU ĐÀN
+        // ==========================================
+        function initGaugeTicks() {
+            const ticksGroup = document.getElementById('gauge-ticks');
+            ticksGroup.innerHTML = '';
+            // Vẽ vạch chia từ -50 cents đến +50 cents (góc -75 độ đến +75 độ)
+            for (let cents = -50; cents <= 50; cents += 5) {
+                const angle = (cents / 50) * 75; // độ
+                const rad = (angle - 90) * (Math.PI / 180);
+                const isMajor = cents % 25 === 0;
+                const isMedium = cents % 10 === 0;
+                
+                const rOuter = 145;
+                const rInner = isMajor ? 126 : (isMedium ? 132 : 138);
+                
+                const x1 = 200 + rInner * Math.cos(rad);
+                const y1 = 185 + rInner * Math.sin(rad);
+                const x2 = 200 + rOuter * Math.cos(rad);
+                const y2 = 185 + rOuter * Math.sin(rad);
+
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", x1);
+                line.setAttribute("y1", y1);
+                line.setAttribute("x2", x2);
+                line.setAttribute("y2", y2);
+                line.setAttribute("stroke", cents === 0 ? "#10b981" : (isMajor ? "#94a3b8" : "#475569"));
+                line.setAttribute("stroke-width", cents === 0 ? "3" : (isMajor ? "2" : "1.2"));
+                line.setAttribute("stroke-linecap", "round");
+                ticksGroup.appendChild(line);
+
+                // Thêm số cents cho các mốc chính
+                if (isMajor && cents !== 0) {
+                    const rText = 112;
+                    const tx = 200 + rText * Math.cos(rad);
+                    const ty = 185 + rText * Math.sin(rad) + 4;
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("x", tx);
+                    text.setAttribute("y", ty);
+                    text.setAttribute("fill", "#64748b");
+                    text.setAttribute("font-size", "10");
+                    text.setAttribute("font-family", "JetBrains Mono, monospace");
+                    text.setAttribute("text-anchor", "middle");
+                    text.textContent = (cents > 0 ? `+${cents}` : cents);
+                    ticksGroup.appendChild(text);
+                }
+            }
+        }
+
+        // Tính tần số chuẩn của một nốt MIDI dựa theo hiệu chuẩn A4
+        function getFrequencyFromMidi(midi) {
+            return state.a4Freq * Math.pow(2, (midi - 69) / 12);
+        }
+
+        // Render các khóa đàn trên Headstock và lưới chọn nhanh
+        function renderHeadstockAndStrings() {
+            const preset = TUNING_PRESETS[state.currentPresetKey];
+            document.getElementById('current-tuning-name').textContent = preset.name;
+
+            const leftContainer = document.getElementById('left-pegs-container');
+            const rightContainer = document.getElementById('right-pegs-container');
+            const gridContainer = document.getElementById('strings-grid');
+
+            leftContainer.innerHTML = '';
+            rightContainer.innerHTML = '';
+            gridContainer.innerHTML = '';
+
+            // Bên trái theo thứ tự từ trên xuống: Dây 4 (idx 3), Dây 5 (idx 4), Dây 6 (idx 5)
+            const leftIndices = [3, 4, 5];
+            // Bên phải theo thứ tự từ trên xuống: Dây 3 (idx 2), Dây 2 (idx 1), Dây 1 (idx 0)
+            const rightIndices = [2, 1, 0];
+
+            leftIndices.forEach(idx => {
+                leftContainer.appendChild(createPegElement(preset.strings[idx], idx, 'left'));
+            });
+
+            rightIndices.forEach(idx => {
+                rightContainer.appendChild(createPegElement(preset.strings[idx], idx, 'right'));
+            });
+
+            // Lưới bên dưới từ Dây 6 -> Dây 1 (theo thói quen nhìn từ trên xuống của người chơi guitar)
+            for (let idx = 5; idx >= 0; idx--) {
+                const str = preset.strings[idx];
+                const freq = getFrequencyFromMidi(str.midi).toFixed(1);
+                const isSelected = state.mode === 'manual' && state.selectedStringIndex === idx;
+                const isTuned = state.tunedStrings.has(idx);
+
+                const btn = document.createElement('button');
+                btn.id = `grid-str-${idx}`;
+                btn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-xs transition cursor-pointer ${
+                    isSelected 
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-md' 
+                        : isTuned
+                            ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-300'
+                            : 'bg-studio-800/70 border-studio-700 text-slate-300 hover:bg-studio-700'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-[10px] text-slate-500">Dây ${str.num}</span>
+                    <span class="font-mono font-bold text-sm my-0.5">${str.name}</span>
+                    <span class="text-[9px] font-mono text-slate-400">${freq}Hz</span>
+                `;
+                btn.onclick = () => selectManualString(idx, true);
+                gridContainer.appendChild(btn);
+            }
+        }
+
+        // Tạo phần tử Khóa đàn (Tuning Peg)
+        function createPegElement(strObj, idx, side) {
+            const isSelected = state.mode === 'manual' && state.selectedStringIndex === idx;
+            const isTuned = state.tunedStrings.has(idx);
+            const freq = getFrequencyFromMidi(strObj.midi).toFixed(1);
+
+            const wrapper = document.createElement('div');
+            wrapper.id = `peg-wrapper-${idx}`;
+            wrapper.className = `flex items-center gap-1.5 ${side === 'left' ? 'flex-row justify-end' : 'flex-row-reverse justify-end'}`;
+
+            // Nút loa phát âm mẫu
+            const playBtn = document.createElement('button');
+            playBtn.className = "w-7 h-7 rounded-full bg-studio-800 hover:bg-amber-500/20 border border-studio-700 hover:border-amber-500 text-slate-400 hover:text-amber-400 flex items-center justify-center transition shrink-0 cursor-pointer";
+            playBtn.title = `Nghe âm mẫu dây ${strObj.num} (${strObj.name})`;
+            playBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 6v12l-4-4H5V10h3l4-4z"/></svg>`;
+            playBtn.onclick = (e) => {
+                e.stopPropagation();
+                playReferenceTone(idx);
+            };
+
+            // Nút khóa đàn chính (Chọn dây)
+            const pegBtn = document.createElement('button');
+            pegBtn.id = `peg-btn-${idx}`;
+            let baseClasses = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-200 cursor-pointer shadow-lg ";
+            if (isSelected) {
+                baseClasses += "bg-amber-500/20 border-amber-400 text-white scale-105 glow-amber";
+            } else if (isTuned) {
+                baseClasses += "bg-emerald-950/70 border-emerald-500 text-emerald-300 glow-emerald";
+            } else {
+                baseClasses += "bg-studio-800 hover:bg-studio-700 border-studio-600 text-slate-200";
+            }
+            pegBtn.className = baseClasses;
+            pegBtn.innerHTML = `
+                <span class="text-[10px] font-semibold uppercase tracking-wider opacity-70">Dây ${strObj.num}</span>
+                <span class="font-mono font-extrabold text-base sm:text-lg leading-tight">${strObj.name}</span>
+                <span class="text-[9px] font-mono opacity-60">${freq}</span>
+            `;
+            pegBtn.onclick = () => selectManualString(idx, true);
+
+            wrapper.appendChild(playBtn);
+            wrapper.appendChild(pegBtn);
+            return wrapper;
+        }
+
+        // ==========================================
+        // 3. BỘ PHÁT ÂM THANH MẪU (REFERENCE TONE SYNTHESIZER)
+        // ==========================================
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Tổng hợp tiếng gảy dây đàn Guitar ấm áp (Harmonic additive + Lowpass pluck envelope)
+        function playReferenceTone(stringIndex) {
+            try {
+                ensureAudioContext();
+                const preset = TUNING_PRESETS[state.currentPresetKey];
+                const str = preset.strings[stringIndex];
+                const freq = getFrequencyFromMidi(str.midi);
+                const now = audioCtx.currentTime;
+
+                // Hiệu ứng rung dây trên SVG
+                const stringLine = document.getElementById(`string-line-${stringIndex}`);
+                if (stringLine) {
+                    stringLine.classList.add('vibrating');
+                    stringLine.setAttribute('stroke', '#10b981');
+                    setTimeout(() => {
+                        stringLine.classList.remove('vibrating');
+                        stringLine.setAttribute('stroke', stringIndex >= 3 ? '#d97706' : '#e2e8f0');
+                    }, 1800);
+                }
+
+                // Tạo bộ lọc thông thấp mô phỏng độ vang thùng đàn gỗ
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(freq * 6, now);
+                filter.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 2.2);
+
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.001, now);
+                masterGain.gain.linearRampToValueAtTime(0.35, now + 0.02); // Attack nhanh như tiếng gảy
+                masterGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.5); // Decay ngân dài
+
+                filter.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+
+                // Kết hợp sóng cơ bản (Triangle) và họa âm bậc 2, 3 (Sine) để tạo âm sắc guitar tự nhiên
+                const harmonics = [
+                    { mult: 1, type: 'triangle', gain: 0.75 },
+                    { mult: 2, type: 'sine', gain: 0.35 },
+                    { mult: 3, type: 'sine', gain: 0.15 }
+                ];
+
+                harmonics.forEach(h => {
+                    const osc = audioCtx.createOscillator();
+                    const hGain = audioCtx.createGain();
+                    osc.type = h.type;
+                    osc.frequency.setValueAtTime(freq * h.mult, now);
+                    hGain.gain.setValueAtTime(h.gain, now);
+
+                    osc.connect(hGain);
+                    hGain.connect(filter);
+
+                    osc.start(now);
+                    osc.stop(now + 2.55);
+                });
+
+            } catch (err) {
+                console.error("Lỗi phát âm thanh mẫu:", err);
+            }
+        }
+
+        // ==========================================
+        // 4. THUẬT TOÁN NHẬN DIỆN CAO ĐỘ YIN (HIGH PRECISION PITCH DETECTION)
+        // ==========================================
+        /**
+         * Thuật toán YIN (de Cheveigné & Kawahara) tối ưu cho tần số Guitar (60Hz - 1000Hz)
+         * Khắc phục triệt để lỗi nhảy quãng tám (octave error) thường gặp ở guitar acoustic.
+         */
+        function detectPitchYIN(buffer, sampleRate) {
+            // 1. Tính RMS (Root Mean Square) để kiểm tra ngưỡng âm lượng (Noise Gate)
+            let rms = 0;
+            for (let i = 0; i < buffer.length; i++) {
+                rms += buffer[i] * buffer[i];
+            }
+            rms = Math.sqrt(rms / buffer.length);
+
+            // Cập nhật thanh hiển thị mức tín hiệu
+            updateSignalMeter(rms);
+
+            // Nếu âm thanh quá nhỏ (nhiễu nền), bỏ qua
+            if (rms < 0.012) {
+                return -1;
+            }
+
+            // Giới hạn khoảng tìm kiếm chu kỳ (tau) tương ứng dải tần Guitar: 65Hz -> 900Hz
+            const minPeriod = Math.floor(sampleRate / 900);
+            const maxPeriod = Math.min(Math.floor(sampleRate / 65), Math.floor(buffer.length / 2));
+
+            const yinBuffer = new Float32Array(maxPeriod);
+
+            // Bước 1 & 2: Hàm hiệu bình phương & Chuẩn hóa tích lũy trung bình (CMNDF)
+            yinBuffer[0] = 1;
+            let runningSum = 0;
+
+            for (let tau = 1; tau < maxPeriod; tau++) {
+                let diff = 0;
+                for (let i = 0; i < maxPeriod; i++) {
+                    const delta = buffer[i] - buffer[i + tau];
+                    diff += delta * delta;
+                }
+                runningSum += diff;
+                yinBuffer[tau] = runningSum === 0 ? 1 : (diff * tau) / runningSum;
+            }
+
+            // Bước 3: Ngưỡng tuyệt đối (Absolute Threshold)
+            const threshold = 0.15;
+            let tauEstimate = -1;
+
+            for (let tau = minPeriod; tau < maxPeriod; tau++) {
+                if (yinBuffer[tau] < threshold) {
+                    while (tau + 1 < maxPeriod && yinBuffer[tau + 1] < yinBuffer[tau]) {
+                        tau++;
+                    }
+                    tauEstimate = tau;
+                    break;
+                }
+            }
+
+            // Nếu không tìm thấy dưới ngưỡng 0.15, tìm cực tiểu toàn cục nếu đủ rõ nét (< 0.35)
+            if (tauEstimate === -1) {
+                let minVal = 1;
+                for (let tau = minPeriod; tau < maxPeriod; tau++) {
+                    if (yinBuffer[tau] < minVal) {
+                        minVal = yinBuffer[tau];
+                        tauEstimate = tau;
+                    }
+                }
+                if (minVal > 0.35) return -1;
+            }
+
+            // Bước 4: Nội suy Parabol (Parabolic Interpolation) để đạt độ chính xác dưới 0.1 Hz
+            let betterTau = tauEstimate;
+            if (tauEstimate > 0 && tauEstimate < maxPeriod - 1) {
+                const s0 = yinBuffer[tauEstimate - 1];
+                const s1 = yinBuffer[tauEstimate];
+                const s2 = yinBuffer[tauEstimate + 1];
+                const denominator = 2 * (2 * s1 - s2 - s0);
+                if (denominator !== 0) {
+                    betterTau = tauEstimate + (s2 - s0) / denominator;
+                }
+            }
+
+            return sampleRate / betterTau;
+        }
+
+        // ==========================================
+        // 5. XỬ LÝ AUDIO STREAM & CẬP NHẬT GIAO DIỆN THỜI GIAN THỰC
+        // ==========================================
+        async function toggleMicrophone() {
+            if (state.isListening) {
+                stopListening();
+            } else {
+                await startListening();
+            }
+        }
+
+        async function startListening() {
+            hideAlert();
+            try {
+                ensureAudioContext();
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Trình duyệt của bạn không hỗ trợ truy cập Microphone.");
+                }
+
+                // Yêu cầu quyền truy cập Micro, tắt xử lý lọc giọng nói tự động của trình duyệt để giữ nguyên âm sắc nhạc cụ
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                });
+
+                const source = audioCtx.createMediaStreamSource(mediaStream);
+                analyser = audioCtx.createAnalyser();
+                // Kích thước FFT 4096 cho độ phân giải tần số trầm (E2 = 82.4Hz) cực kỳ chính xác
+                analyser.fftSize = 4096;
+                audioBuffer = new Float32Array(analyser.fftSize);
+
+                source.connect(analyser);
+
+                state.isListening = true;
+                updateMicButtonUI(true);
+                setStatusBanner("Đang lắng nghe... Hãy gảy một dây đàn!", "neutral");
+
+                // Bắt đầu vòng lặp phân tích cao độ
+                pitchLoop();
+
+            } catch (err) {
+                console.error("Microphone error:", err);
+                let msg = "Không thể truy cập Microphone. Vui lòng cấp quyền sử dụng Micro trong cài đặt trình duyệt.";
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    msg = "Bạn đã từ chối quyền truy cập Micro. Hãy nhấn vào biểu tượng ổ khóa trên thanh địa chỉ để cho phép Micro hoạt động.";
+                } else if (err.name === 'NotFoundError') {
+                    msg = "Không tìm thấy thiết bị Microphone nào trên máy của bạn.";
+                }
+                showAlert(msg);
+                stopListening();
+            }
+        }
+
+        function stopListening() {
+            state.isListening = false;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            updateMicButtonUI(false);
+            updateSignalMeter(0);
+            resetDisplayToIdle();
+        }
+
+        function pitchLoop() {
+            if (!state.isListening) return;
+
+            analyser.getFloatTimeDomainData(audioBuffer);
+            const detectedFreq = detectPitchYIN(audioBuffer, audioCtx.sampleRate);
+
+            const now = performance.now();
+
+            if (detectedFreq > 0) {
+                state.lastDetectedTime = now;
+                processDetectedFrequency(detectedFreq);
+            } else if (now - state.lastDetectedTime > 1200) {
+                // Nếu im lặng quá 1.2 giây, đưa kim về vị trí nghỉ nhẹ nhàng
+                state.smoothedCents *= 0.85;
+                updateNeedleRotation(state.smoothedCents);
+                if (Math.abs(state.smoothedCents) < 0.5) {
+                    setStatusBanner("Đang lắng nghe... Hãy gảy một dây đàn!", "neutral");
+                }
+            }
+
+            rafId = requestAnimationFrame(pitchLoop);
+        }
+
+        // Xử lý tần số nhận diện được -> Tính nốt, độ lệch cents và cập nhật UI
+        function processDetectedFrequency(rawFreq) {
+            // Làm mượt tần số nhẹ để tránh nhiễu vi mô
+            if (state.smoothedFreq === 0 || Math.abs(rawFreq - state.smoothedFreq) > 15) {
+                state.smoothedFreq = rawFreq;
+            } else {
+                state.smoothedFreq = state.smoothedFreq * 0.65 + rawFreq * 0.35;
+            }
+
+            const freq = state.smoothedFreq;
+            const preset = TUNING_PRESETS[state.currentPresetKey];
+
+            let targetMidi;
+            let targetNoteName;
+            let matchedStringIdx = -1;
+
+            if (state.mode === 'manual' && state.selectedStringIndex !== null) {
+                // Chế độ Thủ công: Khóa mục tiêu vào dây đã chọn
+                matchedStringIdx = state.selectedStringIndex;
+                const strObj = preset.strings[matchedStringIdx];
+                targetMidi = strObj.midi;
+                targetNoteName = strObj.name;
+            } else {
+                // Chế độ Tự động: Tìm dây gần nhất trong bộ lên dây hiện tại (hoặc nốt chromatic gần nhất nếu lệch quá xa)
+                const floatMidi = 69 + 12 * Math.log2(freq / state.a4Freq);
+                
+                // Tìm dây đàn gần với tần số đang gảy nhất
+                let minDiff = Infinity;
+                preset.strings.forEach((s, idx) => {
+                    const diff = Math.abs(floatMidi - s.midi);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        matchedStringIdx = idx;
+                    }
+                });
+
+                // Nếu nốt đang gảy nằm trong phạm vi ±4.5 bán cung của một dây đàn, gán vào dây đó
+                if (minDiff <= 4.5 && matchedStringIdx !== -1) {
+                    targetMidi = preset.strings[matchedStringIdx].midi;
+                    targetNoteName = preset.strings[matchedStringIdx].name;
+                } else {
+                    // Fallback: Hiển thị nốt Chromatic bất kỳ gần nhất
+                    matchedStringIdx = -1;
+                    targetMidi = Math.round(floatMidi);
+                    const noteIndex = ((targetMidi % 12) + 12) % 12;
+                    const octave = Math.floor(targetMidi / 12) - 1;
+                    const rawNote = NOTE_STRINGS[noteIndex];
+                    targetNoteName = (FLAT_MAP[rawNote] ? rawNote : rawNote) + octave;
+                }
+            }
+
+            // Tính tần số chuẩn của nốt mục tiêu và độ lệch cents
+            const targetFreq = getFrequencyFromMidi(targetMidi);
+            const rawCents = 1200 * Math.log2(freq / targetFreq);
+
+            // Làm mượt chuyển động kim đồng hồ
+            state.smoothedCents = state.smoothedCents * 0.6 + rawCents * 0.4;
+            const displayCents = Math.round(state.smoothedCents);
+
+            // Cập nhật hiển thị số
+            document.getElementById('note-display').textContent = targetNoteName;
+            document.getElementById('freq-display').textContent = freq.toFixed(1);
+            
+            const centsSign = displayCents > 0 ? '+' : '';
+            document.getElementById('cents-display').textContent = `${centsSign}${displayCents}`;
+
+            // Cập nhật góc kim đồng hồ (giới hạn trong khoảng -50 đến +50 cents)
+            updateNeedleRotation(state.smoothedCents);
+
+            // Làm nổi bật khóa đàn tương ứng trên headstock
+            highlightActiveStringPeg(matchedStringIdx, Math.abs(displayCents) <= 3);
+
+            // Đánh giá trạng thái Chuẩn / Thấp / Cao
+            updateTuningFeedback(displayCents, matchedStringIdx);
+        }
+
+        // ==========================================
+        // 6. CẬP NHẬT TRẠNG THÁI TRỰC QUAN (VISUAL FEEDBACK)
+        // ==========================================
+        function updateNeedleRotation(cents) {
+            const clamped = Math.max(-50, Math.min(50, cents));
+            const angle = (clamped / 50) * 75; // -75deg đến +75deg
+            const needle = document.getElementById('gauge-needle');
+            needle.style.transform = `rotate(${angle}deg)`;
+        }
+
+        function updateTuningFeedback(cents, matchedStringIdx) {
+            const noteEl = document.getElementById('note-display');
+            const centsBadge = document.getElementById('cents-badge');
+            const needleLine = document.getElementById('needle-line');
+            const needleTip = document.getElementById('needle-tip');
+            const centerDot = document.getElementById('center-dot');
+            const gaugeContainer = document.getElementById('gauge-container');
+
+            // Xóa các lớp glow cũ
+            gaugeContainer.classList.remove('glow-emerald', 'glow-amber', 'glow-rose');
+
+            if (Math.abs(cents) <= 3) {
+                // CHUẨN DÂY (±3 cents)
+                noteEl.className = "text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-emerald-400 transition-colors duration-150";
+                centsBadge.className = "px-3 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-emerald-300 min-w-[105px] font-bold";
+                needleLine.setAttribute("stroke", "#10b981");
+                needleTip.setAttribute("fill", "#10b981");
+                centerDot.setAttribute("fill", "#10b981");
+                gaugeContainer.classList.add('glow-emerald');
+
+                setStatusBanner("Chuẩn dây! ✓", "tuned");
+
+                // Xác nhận hoàn thành dây nếu giữ chuẩn ổn định
+                if (matchedStringIdx !== -1) {
+                    state.inTuneHoldFrames++;
+                    if (state.inTuneHoldFrames > 18 && !state.tunedStrings.has(matchedStringIdx)) {
+                        state.tunedStrings.add(matchedStringIdx);
+                        renderHeadstockAndStrings();
+                    }
+                }
+            } else if (cents < -3) {
+                // THẤP (FLAT) -> Cần vặn căng thêm
+                state.inTuneHoldFrames = 0;
+                noteEl.className = "text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-amber-400 transition-colors duration-150";
+                centsBadge.className = "px-3 py-1 rounded-lg bg-amber-950/80 border border-amber-500/50 text-amber-300 min-w-[105px]";
+                needleLine.setAttribute("stroke", "#f59e0b");
+                needleTip.setAttribute("fill", "#f59e0b");
+                centerDot.setAttribute("fill", "#f59e0b");
+
+                const hint = cents < -20 ? "Vặn căng thêm nhiều (Thấp ♭)" : "Vặn căng thêm chút nữa (Thấp ♭)";
+                setStatusBanner(hint, "flat");
+            } else {
+                // CAO (SHARP) -> Cần nới lỏng ra
+                state.inTuneHoldFrames = 0;
+                noteEl.className = "text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-rose-400 transition-colors duration-150";
+                centsBadge.className = "px-3 py-1 rounded-lg bg-rose-950/80 border border-rose-500/50 text-rose-300 min-w-[105px]";
+                needleLine.setAttribute("stroke", "#f43f5e");
+                needleTip.setAttribute("fill", "#f43f5e");
+                centerDot.setAttribute("fill", "#f43f5e");
+
+                const hint = cents > 20 ? "Nới lỏng ra nhiều (Cao ♯)" : "Nới lỏng ra chút xíu (Cao ♯)";
+                setStatusBanner(hint, "sharp");
+            }
+        }
+
+        function setStatusBanner(text, type) {
+            const banner = document.getElementById('status-banner');
+            banner.textContent = text;
+            
+            const base = "mt-4 px-5 py-2.5 rounded-2xl border font-semibold text-sm sm:text-base min-w-[260px] transition-all duration-200 ";
+            if (type === "tuned") {
+                banner.className = base + "bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-lg shadow-emerald-500/15";
+            } else if (type === "flat") {
+                banner.className = base + "bg-amber-500/15 border-amber-500/50 text-amber-300";
+            } else if (type === "sharp") {
+                banner.className = base + "bg-rose-500/15 border-rose-500/50 text-rose-300";
+            } else {
+                banner.className = base + "bg-studio-800/80 border-studio-700/80 text-slate-300";
+            }
+        }
+
+        function highlightActiveStringPeg(activeIdx, isTunedNow) {
+            for (let i = 0; i < 6; i++) {
+                const pegBtn = document.getElementById(`peg-btn-${i}`);
+                const strLine = document.getElementById(`string-line-${i}`);
+                if (!pegBtn || !strLine) continue;
+
+                const isSelectedManual = state.mode === 'manual' && state.selectedStringIndex === i;
+                const isAlreadyTuned = state.tunedStrings.has(i);
+
+                if (i === activeIdx) {
+                    // Dây đang được gảy
+                    if (isTunedNow) {
+                        pegBtn.className = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-150 cursor-pointer bg-emerald-500/25 border-emerald-400 text-emerald-200 scale-105 glow-emerald";
+                        strLine.setAttribute('stroke', '#10b981');
+                    } else {
+                        pegBtn.className = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-150 cursor-pointer bg-amber-500/25 border-amber-400 text-white scale-105 glow-amber";
+                        strLine.setAttribute('stroke', '#f59e0b');
+                    }
+                } else {
+                    // Các dây khác
+                    strLine.setAttribute('stroke', i >= 3 ? '#d97706' : '#e2e8f0');
+                    if (isSelectedManual) {
+                        pegBtn.className = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-150 cursor-pointer bg-amber-500/20 border-amber-400 text-white";
+                    } else if (isAlreadyTuned) {
+                        pegBtn.className = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-150 cursor-pointer bg-emerald-950/70 border-emerald-500 text-emerald-300";
+                    } else {
+                        pegBtn.className = "flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 transition-all duration-150 cursor-pointer bg-studio-800 hover:bg-studio-700 border-studio-600 text-slate-200";
+                    }
+                }
+            }
+        }
+
+        function updateSignalMeter(rms) {
+            const bar = document.getElementById('signal-bar');
+            // Chuẩn hóa RMS (thường từ 0.01 đến 0.25) sang phần trăm 0-100%
+            const pct = Math.min(100, Math.max(0, (rms / 0.2) * 100));
+            bar.style.width = `${pct}%`;
+        }
+
+        function updateMicButtonUI(active) {
+            const btn = document.getElementById('mic-toggle-btn');
+            const btnText = document.getElementById('mic-btn-text');
+            if (active) {
+                btn.className = "w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-base shadow-lg shadow-rose-600/25 flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer";
+                btnText.textContent = "Tắt Micro (Đang hoạt động)";
+            } else {
+                btn.className = "w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-wood-600 hover:from-amber-400 hover:to-wood-500 text-studio-950 font-bold text-base shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer";
+                btnText.textContent = "Bật Micro / Bắt đầu chỉnh";
+            }
+        }
+
+        function resetDisplayToIdle() {
+            state.smoothedCents = 0;
+            state.smoothedFreq = 0;
+            updateNeedleRotation(0);
+            document.getElementById('note-display').textContent = "--";
+            document.getElementById('note-display').className = "text-6xl sm:text-7xl font-extrabold font-mono tracking-tight text-slate-300 transition-colors duration-150";
+            document.getElementById('freq-display').textContent = "0.0";
+            document.getElementById('cents-display').textContent = "0";
+            document.getElementById('cents-badge').className = "px-3 py-1 rounded-lg bg-studio-950/90 border border-studio-800 text-slate-400 min-w-[105px]";
+            document.getElementById('needle-line').setAttribute("stroke", "#94a3b8");
+            document.getElementById('needle-tip').setAttribute("fill", "#94a3b8");
+            document.getElementById('center-dot').setAttribute("fill", "#64748b");
+            document.getElementById('gauge-container').classList.remove('glow-emerald', 'glow-amber', 'glow-rose');
+            setStatusBanner("Nhấn nút bên dưới để bật Micro", "neutral");
+            highlightActiveStringPeg(-1, false);
+        }
+
+        // ==========================================
+        // 7. SỰ KIỆN TƯƠNG TÁC NGƯỜI DÙNG
+        // ==========================================
+        function setMode(newMode) {
+            state.mode = newMode;
+            const autoBtn = document.getElementById('mode-auto');
+            const manualBtn = document.getElementById('mode-manual');
+            const targetBadge = document.getElementById('target-badge');
+            const resetAutoBtn = document.getElementById('reset-auto-btn');
+
+            if (newMode === 'auto') {
+                state.selectedStringIndex = null;
+                autoBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-studio-950 shadow transition";
+                manualBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+                targetBadge.classList.add('hidden');
+                resetAutoBtn.classList.add('hidden');
+            } else {
+                if (state.selectedStringIndex === null) {
+                    state.selectedStringIndex = 5; // Mặc định chọn dây 6 (E2) khi chuyển sang thủ công
+                }
+                manualBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-studio-950 shadow transition";
+                autoBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+                
+                const strObj = TUNING_PRESETS[state.currentPresetKey].strings[state.selectedStringIndex];
+                document.getElementById('target-note-text').textContent = `${strObj.name} (Dây ${strObj.num})`;
+                targetBadge.classList.remove('hidden');
+                resetAutoBtn.classList.remove('hidden');
+            }
+            renderHeadstockAndStrings();
+        }
+
+        function selectManualString(idx, playSound = false) {
+            state.selectedStringIndex = idx;
+            setMode('manual');
+            if (playSound) {
+                playReferenceTone(idx);
+            }
+        }
+
+        function showAlert(message) {
+            const banner = document.getElementById('alert-banner');
+            document.getElementById('alert-message').textContent = message;
+            banner.classList.remove('hidden');
+        }
+
+        function hideAlert() {
+            document.getElementById('alert-banner').classList.add('hidden');
+        }
+
+        // Gắn các Event Listeners khi DOM sẵn sàng
+        window.addEventListener('DOMContentLoaded', () => {
+            initGaugeTicks();
+            renderHeadstockAndStrings();
+
+            // Bật/tắt Micro
+            document.getElementById('mic-toggle-btn').addEventListener('click', toggleMicrophone);
+
+            // Đổi kiểu lên dây (Standard, Drop D, Half-Step Down, Open G, DADGAD)
+            document.getElementById('tuning-select').addEventListener('change', (e) => {
+                state.currentPresetKey = e.target.value;
+                state.tunedStrings.clear();
+                if (state.mode === 'manual' && state.selectedStringIndex !== null) {
+                    const strObj = TUNING_PRESETS[state.currentPresetKey].strings[state.selectedStringIndex];
+                    document.getElementById('target-note-text').textContent = `${strObj.name} (Dây ${strObj.num})`;
+                }
+                renderHeadstockAndStrings();
+            });
+
+            // Điều chỉnh tần số chuẩn A4 (432Hz - 445Hz)
+            document.getElementById('a4-dec').addEventListener('click', () => {
+                if (state.a4Freq > 432) {
+                    state.a4Freq--;
+                    document.getElementById('a4-value').textContent = `${state.a4Freq}Hz`;
+                    renderHeadstockAndStrings();
+                }
+            });
+
+            document.getElementById('a4-inc').addEventListener('click', () => {
+                if (state.a4Freq < 445) {
+                    state.a4Freq++;
+                    document.getElementById('a4-value').textContent = `${state.a4Freq}Hz`;
+                    renderHeadstockAndStrings();
+                }
+            });
+
+            // Chuyển đổi chế độ Auto / Manual
+            document.getElementById('mode-auto').addEventListener('click', () => setMode('auto'));
+            document.getElementById('mode-manual').addEventListener('click', () => setMode('manual'));
+            document.getElementById('reset-auto-btn').addEventListener('click', () => setMode('auto'));
+
+            // Đóng thông báo lỗi
+            document.getElementById('alert-close').addEventListener('click', hideAlert);
+        });
+    </script>
+</body>
+</html>
